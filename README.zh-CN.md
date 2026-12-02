@@ -26,7 +26,7 @@
 
 ## 安装（30 秒搞定）
 
-两条入口，两种理念。**[Claude Code 插件](https://code.claude.com/docs/en/plugins)** 把整套 skills 装成受管、只读的包，我一发布就会跟着更新，所以你是在订阅，而不是 fork。**[skills.sh](https://skills.sh/mattpocock/skills)** 把可编辑的 skill 文件复制进你的项目，方便你自己改、变成自己的。选一条就好：两条都装，等于每份 skill 会出现两次。
+插件会自己更新。[skills.sh](https://skills.sh/mattpocock/skills) 则把可编辑的文件复制进你的项目，更新要你手动做。每个 agent 选一种就好，两种都装会让每个 skill 出现两次。
 
 ### 1. 拿到 skills
 
@@ -34,42 +34,67 @@
 <summary><strong>Claude Code</strong></summary>
 
 ```bash
-claude plugins install mattpocock-skills
+claude plugin install mattpocock-skills@claude-plugins-official
 ```
 
-或者，在会话里运行：
-
-```
-/plugin install mattpocock-skills
-```
-
-它在 Claude Code 的官方 marketplace 里，所以不用先添加任何东西，更新也会自动到来。
+默认会自动更新。
 
 </details>
 
 <details>
-<summary><strong>Codex 以及其他 agents</strong></summary>
+<summary><strong>Codex</strong></summary>
 
 ```bash
-npx skills@latest add mattpocock/skills
+codex plugin marketplace add mattpocock/skills
+codex plugin add mattpocock-skills@mattpocock
 ```
 
-选择你想要的 skills，以及要安装到哪些编码 agents 上。**安装器会让你挑选要带走的 skills，请确保其中包含 `setup-matt-pocock-skills`。**
-
-原生的 Codex 插件已在路线图上（见 [`.agents/adr/0002-ship-as-a-claude-code-plugin.md`](./.agents/adr/0002-ship-as-a-claude-code-plugin.md)）。
+启动时自动更新。
 
 </details>
 
 <details>
-<summary><strong>喜欢自己改的人</strong></summary>
-
-在任意 agent 上用同一个安装器，包括 Claude Code：
+<summary><strong>GitHub Copilot</strong>（CLI 和 VS Code）</summary>
 
 ```bash
-npx skills@latest add mattpocock/skills
+copilot plugin marketplace add mattpocock/skills
+copilot plugin install mattpocock-skills@mattpocock
 ```
 
-它会把 skills 写成你仓库里普通的、归你所有、可以编辑的文件。不会在你背后自动更新；想拉我的最新改动时，运行 `npx skills update`。
+然后在 `~/.copilot/settings.json` 里加一次：
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "mattpocock": { "source": { "source": "github", "repo": "mattpocock/skills" }, "autoUpdate": true }
+  }
+}
+```
+
+在 VS Code 里，运行 **Chat: Install Plugin From Source**，输入 `https://github.com/mattpocock/skills`。它每天更新一次。
+
+</details>
+
+<details>
+<summary><strong>Gemini CLI</strong>（手动更新）</summary>
+
+```bash
+gemini skills install https://github.com/mattpocock/skills.git --path skills/engineering
+gemini skills install https://github.com/mattpocock/skills.git --path skills/productivity
+```
+
+重新运行这两条命令即可更新。
+
+</details>
+
+<details>
+<summary><strong>其他任意 agent，或想要可编辑文件</strong>（手动更新）</summary>
+
+```bash
+npx skills@latest add mattpocock/skills -a <agent>  # cursor, opencode, devin, windsurf, amp, pi; omit -a to choose
+```
+
+安装器问你要带走哪些 skills 时，请包含 `setup-matt-pocock-skills`。更新时运行 `npx skills@latest update`；想拿到新 skills，再跑一次 `add`。
 
 </details>
 
@@ -77,7 +102,7 @@ npx skills@latest add mattpocock/skills
 
 在你的 agent 里，每个仓库跑一次。它会：
 
-- 问你想用哪种 issue tracker（GitHub、Linear，或本地文件）
+- 问你想用哪种 issue tracker（GitHub、GitLab、本地文件，或你描述的任何其他方式）
 - 问你分诊工单时用哪些 labels（`/triage` 会用到 labels）
 - 问你要把我们创建的文档存到哪里
 
@@ -121,7 +146,7 @@ AI 时代也是同一件事。你和 agent 之间有沟通缺口。解决办法�
 示例
 </summary>
 
-这是我 `course-video-manager` 仓库里的一份 [`CONTEXT.md`](https://github.com/mattpocock/course-video-manager/blob/076a5a7a182db0fe1e62971dd7a68bcadf010f1c/CONTEXT.md)。哪一句更好读？
+这是我 `course-video-manager` 仓库里的一份 [术语表](https://github.com/mattpocock/course-video-manager/blob/076a5a7a182db0fe1e62971dd7a68bcadf010f1c/CONTEXT.md)（在那个固定的提交里它还叫 `CONTEXT.md`，那时这些 skills 还没给这个约定改名）。哪一句更好读？
 
 - **改前**："课程某个章节里的一节课被做成 'real' 时出了问题（也就是在文件系统里分到一个位置）"
 - **改后**："物化级联出了问题"
@@ -194,14 +219,16 @@ AI 时代也是同一件事。你和 agent 之间有沟通缺口。解决办法�
 **用户触发**
 
 - **[ask-matt](./skills/engineering/ask-matt/SKILL.md)**：问哪条 skill 或流程适合你现在的情况。本仓库用户触发 skills 的路由器。
-- **[grill-with-docs](./skills/engineering/grill-with-docs/SKILL.md)**：追问环节，同时构建项目的领域模型，打磨术语，并当场更新 `CONTEXT.md` 和 ADR。
+- **[grill-with-docs](./skills/engineering/grill-with-docs/SKILL.md)**：追问环节，同时构建项目的领域模型，打磨术语，并当场更新 `GLOSSARY.md` 和 ADR。
 - **[triage](./skills/engineering/triage/SKILL.md)**：按分诊角色的状态机推动 issues。
 - **[improve-codebase-architecture](./skills/engineering/improve-codebase-architecture/SKILL.md)**：扫描代码库里可以加深的机会，做成可视化 HTML 报告，再就你选中的那一条展开追问。
 - **[setup-matt-pocock-skills](./skills/engineering/setup-matt-pocock-skills/SKILL.md)**：为工程类 skills 配置本仓库（issue tracker、分诊 labels、领域文档布局）。用其他工程 skills 之前，每个仓库跑一次。
 - **[to-spec](./skills/engineering/to-spec/SKILL.md)**：把当前对话收成一份 spec，并发布到 issue tracker。不再追问，只综合你们已经讨论过的内容。
 - **[to-tickets](./skills/engineering/to-tickets/SKILL.md)**：把任何计划、spec 或对话拆成一组示踪弹工单，每张都声明自己的阻塞边，写成本地文件里的文本，或写成真实 tracker 上的原生阻塞链接。
 - **[implement](./skills/engineering/implement/SKILL.md)**：按 spec 或一组工单描述的工作来实现，在事先约好的接缝处驱动 `/tdd`，提交前用 `/code-review` 收尾。
+- **[implement-spec](./skills/engineering/implement-spec/SKILL.md)**：在一条集成分支上实现整份 spec。把工单当作任务图来推进，在就绪前沿上并行跑多个实现者 subagents 以获得最大并发，最后用 `/code-review` 收尾。
 - **[wayfinder](./skills/engineering/wayfinder/SKILL.md)**：规划一大块工作（超出一次 agent 会话装得下的量），在 issue tracker 上做成决策工单的共享地图，一次解开一张，直到通往目的地的路变清楚。
+- **[retro](./skills/engineering/retro/SKILL.md)**：一次会话结束后，为编码 agent 的环境（导航、自动化检查、编码标准、引导文件、工具）提出改进建议，最严重的排在最前。
 
 **模型触发**
 
@@ -209,10 +236,10 @@ AI 时代也是同一件事。你和 agent 之间有沟通缺口。解决办法�
 - **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)**：针对难解 bug 和性能回退的有纪律诊断循环：先搭一个会在这个 bug 上变红的反馈环 → 最小化 → 假设 → 埋点 → 修复 → 回归测试。
 - **[research](./skills/engineering/research/SKILL.md)**：对照高可信的一手来源调查一个问题，把发现写成带引用的 Markdown 文件放进仓库，作为后台 agent 运行。
 - **[tdd](./skills/engineering/tdd/SKILL.md)**：带红-绿-重构循环的测试驱动开发。一次做一个垂直切片，用来做功能或修 bug。
-- **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)**：主动构建并打磨项目的领域模型：用术语表检验用词，用边界场景做压力测试，并当场更新 `CONTEXT.md` 和 ADR。
+- **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)**：主动构建并打磨项目的领域模型：用术语表检验用词，用边界场景做压力测试，并当场更新 `GLOSSARY.md` 和 ADR。
 - **[codebase-design](./skills/engineering/codebase-design/SKILL.md)**：设计深模块的共享纪律和词汇：大量行为藏在小接口后面，放在干净的接缝上，并通过该接口可测。
 - **[code-review](./skills/engineering/code-review/SKILL.md)**：从某个固定点起，对 diff 做双轴审查：**Standards**（是否遵循仓库的编码标准，外加 Fowler 坏味道基线？）和 **Spec**（是否忠实实现了源 issue/spec？），作为并行 sub-agents 运行，互不污染。
-- **[resolving-merge-conflicts](./skills/engineering/resolving-merge-conflicts/SKILL.md)**：逐块处理进行中的 git merge 或 rebase 冲突，按追溯到各方一手来源的意图来解决，然后把操作做完（绝不 `--abort`）。
+- **[pr](./skills/engineering/pr/SKILL.md)**：pull request 正文应有的形状：用最小的可视化把改动讲清楚的摘要、证明它能工作的前后对比证据，以及合并风险判断（单向门还是双向门，外加影响半径）。
 - **[wizard](./skills/engineering/wizard/SKILL.md)**：生成一个交互式 bash 向导，带人走完只有人能做的步骤：开通基础设施、配置凭证或 CI secrets、走过不熟的第三方控制台，或跑一次性迁移/切换。
 
 ### Productivity
@@ -225,7 +252,7 @@ AI 时代也是同一件事。你和 agent 之间有沟通缺口。解决办法�
 - **[handoff](./skills/productivity/handoff/SKILL.md)**：把当前对话压成一份交接文档，好让另一个 agent 接着做。
 - **[teach](./skills/productivity/teach/SKILL.md)**：分多轮会话教用户一项新 skill 或概念，把当前目录当作有状态的教学工作区。
 - **[to-questionnaire](./skills/productivity/to-questionnaire/SKILL.md)**：把一个你自己答不了的决策，收成一份给那个能答的人的 Markdown 问卷，可以异步填，也可以开会一起填。它追问的是发送本身（给谁、你要拿回什么），不是主题。
-- **[wait-what](./skills/productivity/wait-what/SKILL.md)**：消息没听懂的那一刻就开火。agent 用你缺的上下文，按你 `CONTEXT.md` 里的词汇，用白话重新讲一遍。
+- **[wait-what](./skills/productivity/wait-what/SKILL.md)**：消息没听懂的那一刻就开火。agent 用你缺的上下文，按你 `GLOSSARY.md` 里的词汇，用白话重新讲一遍。
 
 **模型触发**
 
